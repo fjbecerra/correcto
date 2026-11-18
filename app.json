@@ -4,22 +4,32 @@
     "slug": "correcto",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow speech recognition.",
+        "NSMicrophoneUsageDescription": "Allow microphone access for dictation."
+      },
+      "bundleIdentifier": "com.anonymous.correcto"
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      "permissions": [
+        "RECORD_AUDIO",
+        "INTERNET",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.anonymous.correcto"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow microphone access for dictation.",
+          "speechRecognitionPermission": "Allow speech recognition."
+        }
+      ]
+    ],
+    "newArchEnabled": true
   }
 }
