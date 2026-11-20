@@ -1,16 +1,16 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { styles } from "./styles";
 import {
   Alert,
   ActivityIndicator,
-  SafeAreaView,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import * as Clipboard from "expo-clipboard";
 
@@ -25,13 +25,15 @@ import {
   setTelemetryEnabled
 } from "react-native-executorch";
 
+
 export default function App() {
   const [draft, setDraft] = useState("");
   const [result, setResult] = useState("");
   const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("Ready");
-  const [textBeforeRecording, setTextBeforeRecording] = useState("");
+  const [interimText, setInterimText] = useState("");
+  const pendingImprove = useRef(false);
 
   const session = useLLMChatSession(
     models.llm.LFM2_5_1_2B.DEFAULT,
@@ -66,11 +68,16 @@ export default function App() {
 
   useSpeechRecognitionEvent("end", () => {
     setListening(false);
-  });
+    setInterimText("");
 
-  // useSpeechRecognitionEvent("result", (event) => {
-  //   console.log(JSON.stringify(event));
-  // });
+    if (pendingImprove.current) {
+      pendingImprove.current = false;
+
+      setTimeout(() => {
+        improveText();
+      }, 150);
+    }
+  });
 
   useSpeechRecognitionEvent("end", () => {
     setListening(false);
@@ -85,15 +92,19 @@ export default function App() {
   });
 
   useSpeechRecognitionEvent("result", (event) => {
-    const transcript = event.results[0]?.transcript?.trim();
+    const transcript = event.results[0]?.transcript?.trim() ?? "";
 
     if (!transcript) return;
 
     if (event.isFinal) {
-      setDraft((previous) => {
-        const separator = previous && !previous.endsWith(" ") ? " " : "";
-        return previous + separator + transcript;
-      });
+      setDraft((previous) =>
+        previous.trim()
+          ? `${previous.trim()} ${transcript}`
+          : transcript
+      );
+      setInterimText("");
+    } else {
+      setInterimText(transcript);
     }
   });
 
@@ -115,7 +126,7 @@ export default function App() {
     }
 
     setResult("");
-    setTextBeforeRecording(draft);
+    setInterimText("");
 
     try {
       ExpoSpeechRecognitionModule.start({
@@ -146,7 +157,15 @@ export default function App() {
   }
 
   async function improveText() {
-    if (!draft.trim() || loading) return;
+    if (loading) return;
+
+    if (listening) {
+      pendingImprove.current = true;
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+
+    if (!draft.trim()) return;
 
     if (!session.isReady) {
       Alert.alert("Please wait", "The local model is still loading.");
@@ -157,11 +176,32 @@ export default function App() {
     setStatus("Correcting grammar...");
 
     try {
+      
       const corrected = await generateText(
-        `Correct this text:\n${draft}`
+        `You are a speech transcription correction assistant.
+
+      The following text was produced by speech recognition.
+      The speaker may have a non-native English accent.
+
+      Your task:
+      - Correct words that speech recognition may have misheard.
+      - Use surrounding context to identify likely transcription errors.
+      - Correct grammar and spelling.
+      - Preserve the speaker's intended meaning.
+      - Preserve the original wording as much as possible.
+      - Do not make the message more formal, friendlier, or shorter unless necessary.
+      - Do not invent information or add new ideas.
+      - If a word is ambiguous, prefer the most plausible interpretation.
+
+      Return only the corrected text.
+
+      Transcript:
+      ${draft}`
       );
 
-      setResult(corrected);
+
+      setDraft(corrected);
+      setResult("");
       setStatus("Ready");
     } catch (error) {
       Alert.alert("Error", String(error));
@@ -172,17 +212,17 @@ export default function App() {
   }
 
   async function refineText(instruction: string) {
-    if (!result.trim() || loading) return;
+    if (!draft.trim() || loading) return;
 
     setLoading(true);
     setStatus("Refining text...");
 
     try {
       const refined = await generateText(
-        `Apply this instruction to the following text: ${instruction}\n\nText:\n${result}\n\nReturn only the revised text.`
+        `${instruction}\n\nText:\n${draft}`
       );
 
-      setResult(refined);
+      setDraft(refined);
       setStatus("Ready");
     } catch (error) {
       Alert.alert("Error", String(error));
@@ -193,7 +233,7 @@ export default function App() {
   }
 
   async function copyText() {
-    await Clipboard.setStringAsync(result || draft);
+    await Clipboard.setStringAsync(draft);
     setStatus("Copied!");
   }
 
@@ -240,14 +280,39 @@ export default function App() {
 
         <Text style={styles.label}>Your words</Text>
 
-        <TextInput
-          style={styles.input}
-          multiline
-          textAlignVertical="top"
-          placeholder="Speak or type something..."
-          value={draft}
-          onChangeText={setDraft}
-        />
+       <View style={{ position: "relative" }}>
+          <TextInput
+            style={[styles.input, { paddingRight: 40 }]}
+            multiline
+            textAlignVertical="top"
+            placeholder="Speak or type something..."
+            value={draft + (interimText ? (draft ? " " : "") + interimText : "")}
+            onChangeText={setDraft}
+          />
+
+          {(draft.length > 0 || interimText.length > 0) && (
+            <TouchableOpacity
+              onPress={() => {
+                if (listening) {
+                  ExpoSpeechRecognitionModule.stop();
+                }
+
+                setDraft("");
+                setInterimText("");
+                setResult("");
+                setStatus("Ready");
+              }}
+              style={{
+                position: "absolute",
+                top: 10,
+                right: 10,
+                padding: 5,
+              }}
+            >
+              <Text style={{ fontSize: 20, color: "#888" }}>✕</Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
         <TouchableOpacity
           style={[
@@ -265,17 +330,8 @@ export default function App() {
           }
         </TouchableOpacity>
 
-        {result.length > 0 && (
+        {draft.length > 0 && (
           <View style={styles.resultContainer}>
-
-            <Text style={styles.label}>
-              Improved version
-            </Text>
-
-            <Text style={styles.resultText}>
-              {result}
-            </Text>
-
             <Text style={styles.label}>
               Change the tone
             </Text>
@@ -334,111 +390,3 @@ export default function App() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F7F8FA"
-  },
-  content: {
-    padding: 24
-  },
-  heading: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: "#202B48",
-    marginTop: 30
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#777",
-    marginTop: 8,
-    marginBottom: 30
-  },
-  modelLoading: {
-    marginBottom: 20,
-    alignItems: "center"
-  },
-  error: {
-    color: "#D94C5C",
-    marginTop: 8
-  },
-  micButton: {
-    backgroundColor: "#5365DC",
-    padding: 22,
-    borderRadius: 16,
-    alignItems: "center"
-  },
-  recording: {
-    backgroundColor: "#D94C5C"
-  },
-  micText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 17
-  },
-  status: {
-    textAlign: "center",
-    color: "#888",
-    marginVertical: 15
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginBottom: 12,
-    color: "#202B48"
-  },
-  input: {
-    backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#DDD",
-    borderRadius: 14,
-    padding: 16,
-    minHeight: 150,
-    fontSize: 16
-  },
-  primaryButton: {
-    backgroundColor: "#202B48",
-    padding: 17,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 15
-  },
-  disabledButton: {
-    opacity: 0.5
-  },
-  buttonText: {
-    color: "white",
-    fontWeight: "bold",
-    fontSize: 15
-  },
-  resultContainer: {
-    backgroundColor: "white",
-    padding: 18,
-    borderRadius: 14,
-    marginTop: 25
-  },
-  resultText: {
-    fontSize: 17,
-    lineHeight: 26,
-    color: "#202B48",
-    marginBottom: 25
-  },
-  actions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  secondaryButton: {
-    backgroundColor: "#EEF0FF",
-    padding: 12,
-    borderRadius: 10
-  },
-  privacy: {
-    textAlign: "center",
-    color: "#999",
-    fontSize: 11,
-    marginTop: 35,
-    lineHeight: 17
-  }
-});
