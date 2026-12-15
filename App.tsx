@@ -39,12 +39,19 @@ export default function App() {
     models.llm.LFM2_5_1_2B.DEFAULT,
     {
       initialMessages: [
-        {
-          role: "system",
-          content:
-            "You are a grammar correction engine. Correct grammar and spelling while preserving the original meaning and wording. Return only the corrected text."
-        }
-      ],
+                        {
+                          role: "system",
+                          content: `You are a speech transcription correction engine.
+
+                      The input is text produced by speech recognition.
+                      Correct likely transcription errors, grammar and spelling.
+
+                      Preserve the speaker's intended meaning and original wording.
+                      Do not rewrite, summarise, or add information.
+                      Return ONLY the corrected transcript.
+                      Never return instructions or explanations.`
+                        }
+                      ],
       generationConfig: {
         temperature: 0.1,
         maxNewTokens: 128
@@ -177,27 +184,7 @@ export default function App() {
 
     try {
       
-      const corrected = await generateText(
-        `You are a speech transcription correction assistant.
-
-      The following text was produced by speech recognition.
-      The speaker may have a non-native English accent.
-
-      Your task:
-      - Correct words that speech recognition may have misheard.
-      - Use surrounding context to identify likely transcription errors.
-      - Correct grammar and spelling.
-      - Preserve the speaker's intended meaning.
-      - Preserve the original wording as much as possible.
-      - Do not make the message more formal, friendlier, or shorter unless necessary.
-      - Do not invent information or add new ideas.
-      - If a word is ambiguous, prefer the most plausible interpretation.
-
-      Return only the corrected text.
-
-      Transcript:
-      ${draft}`
-      );
+      const corrected = await generateText(draft.trim());
 
 
       setDraft(corrected);
