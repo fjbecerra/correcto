@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "icon": "./assets/icon.png",  
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
@@ -33,6 +33,12 @@
           "microphonePermission": "Allow microphone access for dictation.",
           "speechRecognitionPermission": "Allow speech recognition."
         }
+      ],
+      [
+      "react-native-google-mobile-ads",
+      {
+        "androidAppId": "ca-app-pub-8886434825601638~8633474269"
+      }
       ]
     ],
     "newArchEnabled": true

@@ -25,6 +25,15 @@ import {
   setTelemetryEnabled
 } from "react-native-executorch";
 
+import mobileAds, {
+  BannerAd,
+  BannerAdSize,
+  TestIds
+} from "react-native-google-mobile-ads";
+
+const BANNER_AD_UNIT_ID = __DEV__
+  ? TestIds.BANNER
+  : "ca-app-pub-8886434825601638/1060079880";
 
 export default function App() {
   const [draft, setDraft] = useState("");
@@ -35,33 +44,42 @@ export default function App() {
   const [interimText, setInterimText] = useState("");
   const pendingImprove = useRef(false);
 
+  useEffect(() => {
+    setTelemetryEnabled(false);
+
+    mobileAds()
+      .initialize()
+      .then(() => {
+        console.log("AdMob initialised");
+      })
+      .catch((error) => {
+        console.error("AdMob initialisation error:", error);
+      });
+  }, []);
+
   const session = useLLMChatSession(
     models.llm.LFM2_5_1_2B.DEFAULT,
     {
       initialMessages: [
-                        {
-                          role: "system",
-                          content: `You are a speech transcription correction engine.
+        {
+          role: "system",
+          content: `You are a speech transcription correction engine.
 
-                      The input is text produced by speech recognition.
-                      Correct likely transcription errors, grammar and spelling.
+The input is text produced by speech recognition.
+Correct likely transcription errors, grammar and spelling.
 
-                      Preserve the speaker's intended meaning and original wording.
-                      Do not rewrite, summarise, or add information.
-                      Return ONLY the corrected transcript.
-                      Never return instructions or explanations.`
-                        }
-                      ],
+Preserve the speaker's intended meaning and original wording.
+Do not rewrite, summarise, or add information.
+Return ONLY the corrected transcript.
+Never return instructions or explanations.`
+        }
+      ],
       generationConfig: {
         temperature: 0.1,
         maxNewTokens: 128
       }
     }
   );
-
-  useEffect(() => {
-    setTelemetryEnabled(false);
-  }, []);
 
   useEffect(() => {
     if (session.isReady) {
@@ -183,9 +201,7 @@ export default function App() {
     setStatus("Correcting grammar...");
 
     try {
-      
       const corrected = await generateText(draft.trim());
-
 
       setDraft(corrected);
       setResult("");
@@ -267,7 +283,7 @@ export default function App() {
 
         <Text style={styles.label}>Your words</Text>
 
-       <View style={{ position: "relative" }}>
+        <View style={{ position: "relative" }}>
           <TextInput
             style={[styles.input, { paddingRight: 40 }]}
             multiline
@@ -364,7 +380,6 @@ export default function App() {
                 Copy text
               </Text>
             </TouchableOpacity>
-
           </View>
         )}
 
@@ -374,6 +389,17 @@ export default function App() {
         </Text>
 
       </ScrollView>
+
+      <View style={{ alignItems: "center", paddingVertical: 4 }}>
+        <BannerAd
+          unitId={BANNER_AD_UNIT_ID}
+          size={BannerAdSize.BANNER}
+          onAdFailedToLoad={(error) => {
+            console.error("Banner ad failed to load:", error);
+          }}
+        />
+      </View>
+
     </SafeAreaView>
   );
 }
