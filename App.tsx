@@ -28,7 +28,8 @@ import {
 import mobileAds, {
   BannerAd,
   BannerAdSize,
-  TestIds
+  TestIds,
+  AdsConsent,
 } from "react-native-google-mobile-ads";
 
 const BANNER_AD_UNIT_ID = __DEV__
@@ -43,19 +44,64 @@ export default function App() {
   const [status, setStatus] = useState("Ready");
   const [interimText, setInterimText] = useState("");
   const pendingImprove = useRef(false);
+  const [adsAllowed, setAdsAllowed] = useState(false);
 
-  useEffect(() => {
-    setTelemetryEnabled(false);
+  const adsStarted = useRef(false);
 
-    mobileAds()
-      .initialize()
-      .then(() => {
-        console.log("AdMob initialised");
-      })
-      .catch((error) => {
-        console.error("AdMob initialisation error:", error);
-      });
-  }, []);
+useEffect(() => {
+  setTelemetryEnabled(false);
+
+  async function startAds() {
+    try {
+      // Check whether consent was obtained in a previous session.
+      const previousConsent = await AdsConsent.getConsentInfo();
+
+      if (previousConsent.canRequestAds) {
+        await initialiseMobileAds();
+      }
+
+      // Request fresh consent and show a form if required.
+      await AdsConsent.gatherConsent();
+
+      const updatedConsent = await AdsConsent.getConsentInfo();
+
+      if (updatedConsent.canRequestAds) {
+        await initialiseMobileAds();
+      }
+    } catch (error) {
+      console.error("UMP consent error:", error);
+
+      // A network error doesn't automatically invalidate
+      // consent from a previous session.
+      try {
+        const consent = await AdsConsent.getConsentInfo();
+
+        if (consent.canRequestAds) {
+          await initialiseMobileAds();
+        }
+      } catch (consentError) {
+        console.error("Unable to check consent:", consentError);
+      }
+    }
+  }
+
+  async function initialiseMobileAds() {
+    if (adsStarted.current) return;
+
+    adsStarted.current = true;
+
+    try {
+      await mobileAds().initialize();
+      setAdsAllowed(true);
+      console.log("AdMob initialised");
+    } catch (error) {
+      adsStarted.current = false;
+      console.error("AdMob initialisation error:", error);
+    }
+  }
+
+  startAds();
+}, []);
 
   const session = useLLMChatSession(
     models.llm.LFM2_5_1_2B.DEFAULT,
@@ -391,13 +437,15 @@ Never return instructions or explanations.`
       </ScrollView>
 
       <View style={{ alignItems: "center", paddingVertical: 4 }}>
-        <BannerAd
-          unitId={BANNER_AD_UNIT_ID}
-          size={BannerAdSize.BANNER}
-          onAdFailedToLoad={(error) => {
-            console.error("Banner ad failed to load:", error);
-          }}
-        />
+        {adsAllowed && (
+          <BannerAd
+            unitId={BANNER_AD_UNIT_ID}
+            size={BannerAdSize.BANNER}
+            onAdFailedToLoad={(error) => {
+              console.error("Banner ad failed to load:", error);
+            }}
+          />
+        )}
       </View>
 
     </SafeAreaView>
