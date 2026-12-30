@@ -1,0 +1,69 @@
+I'd put voice in the **same floating assistant**, but make it a first-class feature rather than hiding it inside a menu.
+
+I imagine Correcto having two main functions:
+
+## **The Correcto interface**
+
+**Correcto**
+
+**Correct**
+
+Improve existing text
+
+**Voice**
+
+Dictate and correct
+
+EXAMPLE CORRECTION
+
+Original
+
+I has been working on this since yesterday.
+
+Corrected
+
+I have been working on this since yesterday.
+
+British English · Local processing
+
+Ready
+
+## **How I'd make the two features work**
+
+**1. Correct existing text**
+
+- User writes normally in WhatsApp.
+- Correcto's floating icon appears.
+- Tap Correct.
+- Correcto analyses the text.
+- Show the improved version.
+- Replace the original text.
+
+**2. Voice dictation**
+
+- Tap the floating Correcto icon.
+- Choose Voice (or directly tap the microphone).
+- A small recording panel appears.
+- Speak naturally.
+- Correcto transcribes and improves the text.
+- Insert the finished text into the current input field.
+
+[Así he configurado ChatGPT para usarlo como si fuera un asistente de voz en mi móvil Android](https://images.openai.com/static-rsc-4/SbhzcX3GxJggK5fEX40jv1CU_FmpwDwoRWU8VObPr_BXEUQRcmVQ9OV_zhnXNeWG-zAd1rLJLBmFwEejrdWZGafgQlibjyKF4woUqNS8o4TRb8qwxr4U35-sYYBNez33a-m4ATCQAp-YUDXSmSURdGVjC3p8JoI71-5dcaQ_zlc?purpose=inline)
+
+[xatakandroid.com](https://www.xatakandroid.com/tutoriales/asi-he-configurado-chatgpt-para-usarlo-como-fuera-asistente-voz-mi-movil-android/amp?utm_source=chatgpt.com)
+
+## **One detail I'd get right**
+
+I'd make voice available through a quick-access microphone button, without requiring users to open the full assistant.
+
+The ideal experience is:
+
+- Floating icon = correct existing text.
+- Microphone = dictate and correct.
+- Long press = additional options (friendlier, professional, shorter).
+
+This makes Correcto useful for both people who type and people who prefer speaking.
+
+**My product decision:** one Android assistant, two entry points, one local correction engine. Keep your existing standalone app for settings, permissions and usage limits.
+
+That's the direction I'd prototype

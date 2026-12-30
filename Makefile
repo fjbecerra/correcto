@@ -13,3 +13,6 @@ release:
 
 deploy:
 	adb install android/app/build/outputs/apk/release/app-release.apk
+
+release-deploy:
+	npx eas build --platform android --profile production

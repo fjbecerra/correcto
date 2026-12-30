@@ -24,7 +24,7 @@
         "INTERNET",
         "android.permission.RECORD_AUDIO"
       ],
-      "package": "com.anonymous.correcto"
+      "package": "pakius.correcto"
     },
     "plugins": [
       [
@@ -35,13 +35,18 @@
         }
       ],
       [
-      "react-native-google-mobile-ads",
-      {
-        "androidAppId": "ca-app-pub-8886434825601638~8633474269",
-        "delay_app_measurement_init": true
-      }
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-8886434825601638~8633474269",
+          "delay_app_measurement_init": true
+        }
       ]
     ],
-    "newArchEnabled": true
+    "newArchEnabled": true,
+    "extra": {
+      "eas": {
+        "projectId": "268b5b20-3213-4edf-8dff-d632321bae54"
+      }
+    }
   }
 }
