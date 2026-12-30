@@ -1,0 +1,7 @@
+<resources>
+  <string name="app_name">correcto</string>
+  <string name="correcto_accessibility_description">
+    Correcto checks text being composed for possible sensitive information.
+    Text is analysed locally and is not transmitted to a server.
+</string>
+</resources>
